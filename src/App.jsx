@@ -1,5 +1,6 @@
 import React from "react";
 import BookCard from "./components/BookCard";
+import books from "../data/books.json";
 import "./App.css";
 
 function App() {
@@ -11,23 +12,22 @@ function App() {
       </header>
 
       {/* Content Area */}
-      <main className="content">
-        <BookCard
-          image="https://itbook.store/img/books/9781617294136.png"
-          title="Securing DevOps"
-          authors="Julien Vehent"
-          url="https://itbook.store/books/9781617294136"
-        />
+      <main className="content grid">
+        {/* Add Button column */}
+        <div className="add-btn">New</div>
 
-        <BookCard
-          image="https://itbook.store/img/books/9781491914915.png"
-          title="Learning JavaScript"
-          authors="Ethan Brown"
-          url="https://itbook.store/books/9781491914915"
-        />
-
-        {/* Add Button */}
-        <div className="add-btn">+ Add Book</div>
+        {/* Books from JSON in their own grid so none go under the Add card */}
+        <div className="cards-grid">
+          {books.map((book, index) => (
+            <BookCard
+              key={book.isbn13 || index}
+              image={book.image}
+              title={book.title}
+              price={book.price}
+              url={book.url}
+            />
+          ))}
+        </div>
       </main>
 
       {/* Footer */}

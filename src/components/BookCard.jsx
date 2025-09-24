@@ -1,11 +1,10 @@
 import React from "react";
 
-const BookCard = ({ image, title, authors, url }) => {
+const BookCard = ({ image, title, price, url }) => {
   return (
     <div className="book-card">
       <img src={image} alt={title} className="book-image" />
-      <h3>{title}</h3>
-      <p>{authors}</p>
+      <p className="book-price">{price}</p>
       <a href={url} target="_blank" rel="noopener noreferrer">
         View Details
       </a>
