@@ -28,9 +28,22 @@ body {
 .grid {
   display: grid;
   grid-template-columns: 220px 1fr;
-  gap: 2rem;
+  gap: 1rem;
   column-gap: 3rem; /* extra space between New and first card */
   align-items: start;
+}
+
+.left-column {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.action-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
 }
 
 .cards-grid {
@@ -89,6 +102,28 @@ body {
 
 .add-btn:hover {
   background: #d8d4d1;
+}
+
+.edit-btn, .delete-btn {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.edit-btn {
+  background: #4a90e2;
+  color: white;
+  border-color: #4a90e2;
+}
+
+.delete-btn {
+  background: #e74c3c;
+  color: white;
+  border-color: #e74c3c;
 }
 
 .footer {
@@ -157,5 +192,40 @@ body {
   border-radius: 6px;
 }
 
-.modal-actions { margin-top: 10px; text-align: right; }
-.modal-actions .primary { background: #1b6f3a; color: #fff; }
+.modal-actions { 
+  margin-top: 20px; 
+  display: flex; 
+  gap: 10px; 
+  justify-content: flex-end; 
+}
+
+.modal-actions button {
+  padding: 10px 20px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.modal-actions .primary { 
+  background: #1b6f3a; 
+  color: #fff; 
+  border-color: #1b6f3a;
+}
+
+.modal-actions .primary:hover {
+  background: #155a2e;
+  border-color: #155a2e;
+}
+
+.modal-actions button:not(.primary) {
+  background: #f8f9fa;
+  color: #6c757d;
+}
+
+.modal-actions button:not(.primary):hover {
+  background: #e9ecef;
+  color: #495057;
+}
