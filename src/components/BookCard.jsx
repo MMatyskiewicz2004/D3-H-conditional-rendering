@@ -11,7 +11,8 @@ const BookCard = ({ id, image, title, price, url, selected, onToggleSelect }) =>
   return (
     <div className={`book-card${selected ? " selected" : ""}`} onClick={handleCardClick}>
       <img src={image} alt={title} className="book-image" />
-      {price && <p className="book-price">{price}</p>}
+      <h3 className="book-title">{title}</h3>
+      {price && <p className="book-price">${price.toFixed(2)}</p>}
       <a href={url} target="_blank" rel="noopener noreferrer">
         Learn more
       </a>

@@ -1,11 +1,14 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import BookCard from "./components/BookCard";
+import booksData from "../data/books.json";
 import "./App.css";
 
 function App() {
   const [bookList, setBookList] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [filterPublisher, setFilterPublisher] = useState('');
   const [formData, setFormData] = useState({
     title: '',
     author: '',
@@ -13,8 +16,39 @@ function App() {
     publicationYear: '',
     language: '',
     pages: '',
+    price: '',
     url: ''
   });
+
+  // Load books from localStorage on component mount
+  useEffect(() => {
+    const savedBooks = localStorage.getItem('bookCatalog');
+    if (savedBooks) {
+      setBookList(JSON.parse(savedBooks));
+    } else {
+      // Load initial data from JSON file
+      setBookList(booksData);
+    }
+  }, []);
+
+  // Save books to localStorage whenever bookList changes
+  useEffect(() => {
+    if (bookList.length > 0) {
+      localStorage.setItem('bookCatalog', JSON.stringify(bookList));
+    }
+  }, [bookList]);
+
+  // Get unique publishers for filter dropdown
+  const uniquePublishers = useMemo(() => {
+    const publishers = [...new Set(bookList.map(book => book.publisher))];
+    return publishers.sort();
+  }, [bookList]);
+
+  // Filter books based on publisher
+  const filteredBooks = useMemo(() => {
+    if (!filterPublisher) return bookList;
+    return bookList.filter(book => book.publisher === filterPublisher);
+  }, [bookList, filterPublisher]);
 
   const handleToggleSelect = (id) => {
     setBookList((prev) => 
@@ -33,35 +67,61 @@ function App() {
     }
   };
 
-  const handleUpdate = () => {
-    // No-op for now as requested
-    console.log('Update functionality not implemented yet');
+  const handleEdit = () => {
+    if (selectedId) {
+      const bookToEdit = bookList.find(book => book.id === selectedId);
+      if (bookToEdit) {
+        setFormData({
+          title: bookToEdit.title || '',
+          author: bookToEdit.author || '',
+          publisher: bookToEdit.publisher || '',
+          publicationYear: bookToEdit.publicationYear || '',
+          language: bookToEdit.language || '',
+          pages: bookToEdit.pages || '',
+          price: bookToEdit.price || '',
+          url: bookToEdit.url || ''
+        });
+        setIsEditMode(true);
+        setIsModalOpen(true);
+      }
+    }
   };
 
   const handleAddBook = (e) => {
     e.preventDefault();
     if (formData.title && formData.author) {
       const newBook = {
-        id: Date.now().toString(),
+        id: isEditMode ? selectedId : Date.now().toString(),
         title: formData.title,
         author: formData.author,
         publisher: formData.publisher,
-        publicationYear: formData.publicationYear,
+        publicationYear: parseInt(formData.publicationYear) || null,
         language: formData.language,
-        pages: formData.pages,
-        url: formData.url || '#',
+        pages: parseInt(formData.pages) || null,
+        price: parseFloat(formData.price) || 0,
         image: formData.url || 'https://via.placeholder.com/200x300?text=No+Image',
-        price: '',
+        url: formData.url || '#',
         selected: false
       };
-      setBookList(prev => [...prev, newBook]);
+
+      if (isEditMode) {
+        setBookList(prev => prev.map(book => 
+          book.id === selectedId ? newBook : book
+        ));
+        setIsEditMode(false);
+        setSelectedId(null);
+      } else {
+        setBookList(prev => [...prev, newBook]);
+      }
+
       setFormData({ 
         title: '', 
-        author: '', 
+        author: '',
         publisher: '',
         publicationYear: '',
         language: '',
         pages: '',
+        price: '',
         url: '' 
       });
       closeModal();
@@ -76,8 +136,35 @@ function App() {
     }));
   };
 
-  const openModal = () => setIsModalOpen(true);
-  const closeModal = () => setIsModalOpen(false);
+  const openModal = () => {
+    setIsEditMode(false);
+    setFormData({ 
+      title: '', 
+      author: '',
+      publisher: '',
+      publicationYear: '',
+      language: '',
+      pages: '',
+      price: '',
+      url: '' 
+    });
+    setIsModalOpen(true);
+  };
+
+  const closeModal = () => {
+    setIsModalOpen(false);
+    setIsEditMode(false);
+    setFormData({ 
+      title: '', 
+      author: '',
+      publisher: '',
+      publicationYear: '',
+      language: '',
+      pages: '',
+      price: '',
+      url: '' 
+    });
+  };
 
   return (
     <div className="app">
@@ -92,14 +179,30 @@ function App() {
         <div className="left-column">
           <div className="add-btn" onClick={openModal}>New</div>
           <div className="action-buttons">
-            <button className="edit-btn" onClick={handleUpdate}>Edit</button>
-            <button className="delete-btn" onClick={handleDelete}>Delete</button>
+            <button className="edit-btn" onClick={handleEdit} disabled={!selectedId}>Edit</button>
+            <button className="delete-btn" onClick={handleDelete} disabled={!selectedId}>Delete</button>
+          </div>
+          
+          {/* Filter Section */}
+          <div className="filter-section">
+            <label htmlFor="publisher-filter">filter by publisher:</label>
+            <select 
+              id="publisher-filter"
+              value={filterPublisher}
+              onChange={(e) => setFilterPublisher(e.target.value)}
+              className="filter-select"
+            >
+              <option value="">All</option>
+              {uniquePublishers.map(publisher => (
+                <option key={publisher} value={publisher}>{publisher}</option>
+              ))}
+            </select>
           </div>
         </div>
 
         {/* Right Column with books */}
         <div className="cards-grid">
-          {bookList.map((book, index) => (
+          {filteredBooks.map((book) => (
             <BookCard
               key={book.id}
               id={book.id}
@@ -117,7 +220,7 @@ function App() {
       {isModalOpen && (
         <div className="modal-overlay" onClick={(e) => { if (e.target.classList.contains("modal-overlay")) closeModal(); }}>
           <div className="modal">
-            <h2>Add Book</h2>
+            <h2>{isEditMode ? 'Edit Book' : 'Add Book'}</h2>
             <form onSubmit={handleAddBook}>
               <label>
                 <span>Title</span>
@@ -182,6 +285,17 @@ function App() {
                 />
               </label>
               <label>
+                <span>Price ($)</span>
+                <input 
+                  type="number" 
+                  step="0.01"
+                  name="price"
+                  value={formData.price}
+                  onChange={handleInputChange}
+                  placeholder="19.99" 
+                />
+              </label>
+              <label>
                 <span>Book Cover URL</span>
                 <input 
                   type="text" 
@@ -192,7 +306,7 @@ function App() {
                 />
               </label>
               <div className="modal-actions">
-                <button type="submit" className="primary">SAVE</button>
+                <button type="submit" className="primary">{isEditMode ? 'UPDATE' : 'SAVE'}</button>
                 <button type="button" onClick={closeModal}>CANCEL</button>
               </div>
             </form>
