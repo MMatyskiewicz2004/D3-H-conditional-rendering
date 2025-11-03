@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useMemo, useState, useEffect, useRef } from "react";
 import BookCard from "./components/BookCard";
 import booksData from "../data/books.json";
 import "./App.css";
@@ -9,6 +9,28 @@ function App() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [filterPublisher, setFilterPublisher] = useState('');
+  const [currentView, setCurrentView] = useState('books'); // 'books' or 'loans'
+  const [loans, setLoans] = useState(() => {
+    // Initialize loans from localStorage synchronously
+    try {
+      const savedLoans = localStorage.getItem('bookLoans');
+      if (savedLoans) {
+        const parsedLoans = JSON.parse(savedLoans);
+        if (Array.isArray(parsedLoans)) {
+          return parsedLoans;
+        }
+      }
+    } catch (error) {
+      console.error('Error loading loans from localStorage:', error);
+    }
+    return [];
+  });
+  const isInitialMount = useRef(true);
+  const [loanFormData, setLoanFormData] = useState({
+    borrower: '',
+    bookId: '',
+    loanPeriod: ''
+  });
   const [formData, setFormData] = useState({
     title: '',
     author: '',
@@ -31,12 +53,25 @@ function App() {
     }
   }, []);
 
+  // Mark that initial mount is complete after first render
+  useEffect(() => {
+    isInitialMount.current = false;
+  }, []);
+
   // Save books to localStorage whenever bookList changes
   useEffect(() => {
     if (bookList.length > 0) {
       localStorage.setItem('bookCatalog', JSON.stringify(bookList));
     }
   }, [bookList]);
+
+  // Save loans to localStorage whenever loans changes (but skip initial mount)
+  useEffect(() => {
+    // Only save after initial mount is complete to prevent overwriting saved data
+    if (!isInitialMount.current) {
+      localStorage.setItem('bookLoans', JSON.stringify(loans));
+    }
+  }, [loans]);
 
   // Get unique publishers for filter dropdown
   const uniquePublishers = useMemo(() => {
@@ -49,6 +84,23 @@ function App() {
     if (!filterPublisher) return bookList;
     return bookList.filter(book => book.publisher === filterPublisher);
   }, [bookList, filterPublisher]);
+
+  // Get available books (not on loan)
+  const availableBooks = useMemo(() => {
+    const loanedBookIds = new Set(loans.map(loan => loan.bookId));
+    return bookList.filter(book => !loanedBookIds.has(book.id));
+  }, [bookList, loans]);
+
+  // Get loaned books with book details
+  const loanedBooksWithDetails = useMemo(() => {
+    return loans.map(loan => {
+      const book = bookList.find(b => b.id === loan.bookId);
+      return {
+        ...loan,
+        bookTitle: book?.title || 'Unknown Book'
+      };
+    });
+  }, [loans, bookList]);
 
   const handleToggleSelect = (id) => {
     setBookList((prev) => 
@@ -166,6 +218,50 @@ function App() {
     });
   };
 
+  const handleLoanFormChange = (e) => {
+    const { name, value } = e.target;
+    setLoanFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  const handleLoanSubmit = (e) => {
+    e.preventDefault();
+    if (loanFormData.borrower && loanFormData.bookId && loanFormData.loanPeriod) {
+      const dueDate = new Date();
+      dueDate.setDate(dueDate.getDate() + (parseInt(loanFormData.loanPeriod) * 7));
+      
+      const newLoan = {
+        id: Date.now().toString(),
+        borrower: loanFormData.borrower,
+        bookId: loanFormData.bookId,
+        loanPeriod: parseInt(loanFormData.loanPeriod),
+        dueDate: dueDate.toISOString()
+      };
+
+      setLoans(prev => [...prev, newLoan]);
+      setLoanFormData({
+        borrower: '',
+        bookId: '',
+        loanPeriod: ''
+      });
+    }
+  };
+
+  const formatDate = (dateString) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { 
+      year: 'numeric', 
+      month: 'short', 
+      day: 'numeric' 
+    });
+  };
+
+  const isBookOnLoan = (bookId) => {
+    return loans.some(loan => loan.bookId === bookId);
+  };
+
   return (
     <div className="app">
       {/* Header */}
@@ -177,44 +273,133 @@ function App() {
       <main className="content grid">
         {/* Left Column with controls */}
         <div className="left-column">
-          <div className="add-btn" onClick={openModal}>New</div>
-          <div className="action-buttons">
-            <button className="edit-btn" onClick={handleEdit} disabled={!selectedId}>Edit</button>
-            <button className="delete-btn" onClick={handleDelete} disabled={!selectedId}>Delete</button>
-          </div>
+          <button 
+            className="view-toggle-btn" 
+            onClick={() => setCurrentView(currentView === 'books' ? 'loans' : 'books')}
+          >
+            {currentView === 'books' ? 'Loan Management' : 'Book Listing'}
+          </button>
           
-          {/* Filter Section */}
-          <div className="filter-section">
-            <label htmlFor="publisher-filter">filter by publisher:</label>
-            <select 
-              id="publisher-filter"
-              value={filterPublisher}
-              onChange={(e) => setFilterPublisher(e.target.value)}
-              className="filter-select"
-            >
-              <option value="">All</option>
-              {uniquePublishers.map(publisher => (
-                <option key={publisher} value={publisher}>{publisher}</option>
-              ))}
-            </select>
-          </div>
+          {currentView === 'books' && (
+            <>
+              <div className="add-btn" onClick={openModal}>New</div>
+              <div className="action-buttons">
+                <button className="edit-btn" onClick={handleEdit} disabled={!selectedId}>Edit</button>
+                <button className="delete-btn" onClick={handleDelete} disabled={!selectedId}>Delete</button>
+              </div>
+              
+              {/* Filter Section */}
+              <div className="filter-section">
+                <label htmlFor="publisher-filter">filter by publisher:</label>
+                <select 
+                  id="publisher-filter"
+                  value={filterPublisher}
+                  onChange={(e) => setFilterPublisher(e.target.value)}
+                  className="filter-select"
+                >
+                  <option value="">All</option>
+                  {uniquePublishers.map(publisher => (
+                    <option key={publisher} value={publisher}>{publisher}</option>
+                  ))}
+                </select>
+              </div>
+            </>
+          )}
         </div>
 
-        {/* Right Column with books */}
-        <div className="cards-grid">
-          {filteredBooks.map((book) => (
-            <BookCard
-              key={book.id}
-              id={book.id}
-              image={book.image}
-              title={book.title}
-              price={book.price}
-              url={book.url}
-              selected={book.selected}
-              onToggleSelect={handleToggleSelect}
-            />
-          ))}
-        </div>
+        {/* Right Column */}
+        {currentView === 'books' ? (
+          <div className="cards-grid">
+            {filteredBooks.map((book) => (
+              <BookCard
+                key={book.id}
+                id={book.id}
+                image={book.image}
+                title={book.title}
+                price={book.price}
+                url={book.url}
+                selected={book.selected}
+                onToggleSelect={handleToggleSelect}
+                isOnLoan={isBookOnLoan(book.id)}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="loan-management">
+            <h2>Loan Management</h2>
+            
+            {/* Loan Form */}
+            {availableBooks.length > 0 ? (
+              <form className="loan-form" onSubmit={handleLoanSubmit}>
+                <label>
+                  <span>Borrower</span>
+                  <input 
+                    type="text" 
+                    name="borrower"
+                    value={loanFormData.borrower}
+                    onChange={handleLoanFormChange}
+                    placeholder="Borrower name..." 
+                    required 
+                  />
+                </label>
+                <label>
+                  <span>Book</span>
+                  <select 
+                    name="bookId"
+                    value={loanFormData.bookId}
+                    onChange={handleLoanFormChange}
+                    required
+                  >
+                    <option value="">Select a book...</option>
+                    {availableBooks.map(book => (
+                      <option key={book.id} value={book.id}>{book.title}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <span>Loan Period (weeks)</span>
+                  <input 
+                    type="number" 
+                    name="loanPeriod"
+                    value={loanFormData.loanPeriod}
+                    onChange={handleLoanFormChange}
+                    min="1"
+                    max="4"
+                    placeholder="1-4 weeks" 
+                    required 
+                  />
+                </label>
+                <div className="loan-form-actions">
+                  <button type="submit" className="primary">Create Loan</button>
+                </div>
+              </form>
+            ) : (
+              <div className="no-books-message">
+                <p>All books have been borrowed.</p>
+              </div>
+            )}
+
+            {/* Loaned Books List */}
+            <div className="loaned-books-section">
+              <h3>Loaned Books</h3>
+              {loanedBooksWithDetails.length > 0 ? (
+                <div className="loaned-books-list">
+                  {loanedBooksWithDetails.map(loan => (
+                    <div key={loan.id} className="loaned-book-item">
+                      <div className="loaned-book-info">
+                        <p><strong>Borrower:</strong> {loan.borrower}</p>
+                        <p><strong>Book:</strong> {loan.bookTitle}</p>
+                        <p><strong>Due Date:</strong> {formatDate(loan.dueDate)}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="no-loans-message">No books are currently on loan.</p>
+              )}
+            </div>
+          </div>
+        )}
       </main>
 
       {isModalOpen && (

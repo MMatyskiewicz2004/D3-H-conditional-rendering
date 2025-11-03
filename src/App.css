@@ -299,3 +299,177 @@ body {
   color: #000;
   background: white;
 }
+
+/* View Toggle Button */
+.view-toggle-btn {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: #6c757d;
+  color: white;
+  border-color: #6c757d;
+  margin-bottom: 1rem;
+}
+
+.view-toggle-btn:hover {
+  background: #5a6268;
+  border-color: #5a6268;
+}
+
+/* Loan Badge on Book Cards */
+.loan-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: #ffc107;
+  color: #000;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: bold;
+  z-index: 10;
+}
+
+.book-card.on-loan {
+  opacity: 0.7;
+  border-color: #ffc107;
+}
+
+/* Loan Management */
+.loan-management {
+  width: 100%;
+  max-width: 800px;
+}
+
+.loan-management h2 {
+  margin-top: 0;
+  color: #2c3e50;
+  margin-bottom: 2rem;
+}
+
+.loan-management h3 {
+  color: #2c3e50;
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+}
+
+/* Loan Form */
+.loan-form {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+  margin-bottom: 2rem;
+}
+
+.loan-form label {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.loan-form label span {
+  font-weight: 600;
+  color: #555;
+}
+
+.loan-form input,
+.loan-form select {
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.loan-form select {
+  cursor: pointer;
+}
+
+.loan-form-actions {
+  margin-top: 20px;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.loan-form-actions button {
+  padding: 10px 20px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.loan-form-actions .primary {
+  background: #1b6f3a;
+  color: #fff;
+  border-color: #1b6f3a;
+}
+
+.loan-form-actions .primary:hover {
+  background: #155a2e;
+  border-color: #155a2e;
+}
+
+/* No Books Message */
+.no-books-message {
+  background: #fff3cd;
+  border: 1px solid #ffc107;
+  border-radius: 8px;
+  padding: 1.5rem;
+  text-align: center;
+  color: #856404;
+  margin-bottom: 2rem;
+}
+
+.no-books-message p {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+/* Loaned Books Section */
+.loaned-books-section {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+}
+
+.loaned-books-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.loaned-book-item {
+  padding: 1rem;
+  background: #f8f9fa;
+  border-radius: 6px;
+  border: 1px solid #e9ecef;
+}
+
+.loaned-book-info p {
+  margin: 0.5rem 0;
+  color: #2c3e50;
+}
+
+.loaned-book-info p strong {
+  color: #495057;
+}
+
+.no-loans-message {
+  color: #6c757d;
+  font-style: italic;
+  text-align: center;
+  padding: 2rem;
+}
